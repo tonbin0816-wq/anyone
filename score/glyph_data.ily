@@ -16,3 +16,5 @@
 #(define head-halfwidth 0.6636)
 #(define sharp-width 1.0141)
 #(define natural-width 0.6385)
+
+#(define p-half-hole '(moveto 0.8729 0.2679 curveto 0.9761 0.1873 0.9660 0.0021 0.8504 -0.1459 curveto 0.7348 -0.2939 0.5574 -0.3485 0.4543 -0.2679 curveto 0.3511 -0.1873 0.3612 -0.0021 0.4768 0.1459 curveto 0.5924 0.2939 0.7698 0.3485 0.8729 0.2679 closepath))

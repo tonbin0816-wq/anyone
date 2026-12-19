@@ -10,10 +10,12 @@
 #(define st-natural (path-stencil p-natural))
 #(define st-clef   (path-stencil p-clef))
 
+#(define st-half (path-stencil (append p-head p-half-hole)))
 #(define (cg-notehead grob)
-   (if (>= (ly:grob-property grob 'duration-log) 2)
-       st-head
-       (ly:note-head::print grob)))
+   (let ((log (ly:grob-property grob 'duration-log)))
+     (cond ((>= log 2) st-head)
+           ((= log 1) st-half)
+           (else (ly:note-head::print grob)))))
 
 #(define (cg-rest grob)
    (let ((log (ly:grob-property grob 'duration-log)))
