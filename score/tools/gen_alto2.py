@@ -134,6 +134,23 @@ def main():
     for q in sl:
         a=elems[q['s']];b=elems[q['e']]
         q['tie']= (q['e']==q['s']+1 and a['step']==b['step'] and a['kind']=='N')
+    # --- 見た目の整理: 二重スラー除去 / タイにかかるスラー終端を延長 / スラー内タイは逆側へ ---
+    seen=set(); ded=[]
+    for q in sl:
+        k=(q['s'],q['e'],q['side'],q['tie'])
+        if k in seen: continue
+        seen.add(k); ded.append(q)
+    sl[:]=ded
+    tiemap={q['s']:q for q in sl if q['tie']}
+    for q in sl:
+        if not q['tie']:
+            while q['e'] in tiemap and tiemap[q['e']]['e']>q['e']:
+                q['e']=tiemap[q['e']]['e']
+    for t in sl:
+        if t['tie']:
+            for q in sl:
+                if not q['tie'] and q['s']<=t['s'] and q['e']>=t['e'] and q['side']==t['side']:
+                    t['side']='below' if t['side']=='above' else 'above'; break
     # dynamics / hairpins / accents
     dyn=collections.defaultdict(list); hairs=[]; 
     for si,s in enumerate(syslist):
@@ -192,7 +209,13 @@ def emit(syslist,elems,bars,sl,dyn,hairs,accents):
     syscount=collections.Counter()
     out=[]
     sysbars=collections.defaultdict(list)
-    for bd in bars: sysbars[bd['sys']].append(bd)
+    def newsys(bd):
+        n=bd['num']
+        if 33<=n<=37: return 8
+        if 38<=n<=40: return 9
+        if 41<=n<=44: return 10
+        return bd['sys'] if bd['sys']<8 or bd['sys']>10 else bd['sys']
+    for bd in bars: sysbars[newsys(bd)].append(bd)
     for si in sorted(sysbars):
         for bd in sysbars[si]:
             n=bd['num']
