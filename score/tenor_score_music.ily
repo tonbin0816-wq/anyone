@@ -45,7 +45,7 @@ tenorSaxS = {
   r8 e''8 \once \tupletUp \tuplet 3/2 { cis''!8_([ a'8) g'8] } fis'8[ a'8^( c''!8) ees''!8] | % bar 36
   d''8[ b'8^~] b'4 r8 b'8 dis''!8[ fis''8] | % bar 37
   e''8[ g''8 g''8 e''8] f''!8[ d''!8^~ d''8 f''8] | % bar 38
-  e''8[ c''8] \once \tupletDown \tuplet 3/2 { r8 e''8^([ fis''!8] } g''8)[ e''8] \once \tupletDown \tuplet 3/2 { fis''8^([ g''8) a''8] } | % bar 39
+  e''8[ c''8] \once \tupletDown \once \override TupletBracket.bracket-visibility = ##t \tuplet 3/2 { r8 e''8^([ fis''!8] } g''8)[ e''8] \once \tupletDown \tuplet 3/2 { fis''8^([ g''8) a''8] } | % bar 39
   b''8^([ fis''8 a''8 g''8_~] g''4) r4 | % bar 40
   \bar "||"
   b'2\p^( a'2 | % bar 41

@@ -57,8 +57,8 @@ altoOne = {
   \bar "||"
   \break
   \mark "E" r4\f a''4^~ a''8[ g''8] \once \tupletDown \tuplet 3/2 { fis''16^([ g''16 fis''16)] } e''8 | % bar 41
-  d''8[ e''8^( fis''8) d''8] c''!8[ b'8] \once \tupletDown \tuplet 3/2 { r8 a'8^([ c''8)] } | % bar 42
-  b'8[ g'8] \once \tupletUp \tuplet 3/2 { r8 fis'8_([ g'8)] } a'8[ b'8^( cis''!8) e''8] | % bar 43
+  d''8[ e''8^( fis''8) d''8] c''!8[ b'8] \once \tupletDown \once \override TupletBracket.bracket-visibility = ##t \tuplet 3/2 { r8 a'8^([ c''8)] } | % bar 42
+  b'8[ g'8] \once \tupletUp \once \override TupletBracket.bracket-visibility = ##t \tuplet 3/2 { r8 fis'8_([ g'8)] } a'8[ b'8^( cis''!8) e''8] | % bar 43
   r4-\tweak X-offset #-4.33 -\tweak outside-staff-priority ##f -\tweak staff-padding #0 ^\swingText r8 d''8 cis''16^([ e''16 g''16 bes''!16)] a''16^([ g''16 e''16 g''16)] | % bar 44
   \break
   fis''16[ d''16] r8 r16 fis''16^([ e''16) d''16] cis''16^([ b'!16 ais'!16 cis''16)] b'16^([ cis''16) d''16 e''16] | % bar 45

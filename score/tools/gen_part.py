@@ -96,7 +96,7 @@ def main():
             loss+=sum(val(e['d'],e['n']) for e in g)/3
             above = t[2] < (s['T']+2*4.96)
             # 括弧の有無: 3 の近くの水平線(線幅0.62)があれば括弧あり
-            br=any(abs(l['linewidth']-0.62)<0.01 and abs(l['top']-l['bottom'])<0.05 and (l['x1']-l['x0'])>4 and abs(l['x0']-xc)<30 and abs(l['top']-(s['H']-t[2]))<8 for l in s['pg'].lines)
+            br=any(abs(l['linewidth']-0.62)<0.01 and abs(l['top']-l['bottom'])<0.05 and (l['x1']-l['x0'])>4 and abs(l['x0']-xc)<30 and abs(l['top']-t[2])<9 for l in s['pg'].lines)
             bd['tuplets'].append((i,above,round(best[0],1),size,br))
         if abs(tot-1.0-loss)>1e-6: print('!! bar sum mismatch',bd['num'],tot,loss)
     # beams: groups by gid
