@@ -251,13 +251,13 @@ def tok(e,starts,ends,ties,dyn,hs,he,accents,intup):
     s=base
     i=e['idx']
     if e['kind']=='N' and e.get('first') and e['bar'] in SWX:
-        s+="-\\tweak X-offset #%s -\\tweak outside-staff-priority ##f -\\tweak staff-padding #0 ^\\%s"%({1:'-4.33',44:'-4.33',49:'-1.2'}[e['bar']],SWX[e['bar']])
+        s+="-\\tweak X-offset #%s -\\tweak outside-staff-priority ##f -\\tweak staff-padding #0 ^\\%s"%({1:'-4.33',44:'-4.33',49:'2.6'}[e['bar']],SWX[e['bar']])
     if i in ties: s+=('^~' if ties[i]=='above' else '_~')
     for q in ends[i]:
         s+= ')' if q['layer']==0 else '\\)'
     if e.get('bend'): s+=']'
     if i in he: s+='\\!'
-    for (t,side) in dyn.get(i,[]): s+='\\'+t
+    for (t,side) in dyn.get(i,[]): s+=('-\\tweak X-offset #-1.8 ' if (intup and e['bar']==76) else '')+'\\'+t
     for q in starts[i]:
         dirc='^' if q['side']=='above' else '_'
         s+= (dirc+'(') if q['layer']==0 else (dirc+'\\(')

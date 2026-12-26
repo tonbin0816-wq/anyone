@@ -71,7 +71,7 @@ altoTwo = {
   d''8[ a'8 e''8 d''8^~] d''4 r4 | % bar 48
   \bar "||"
   \break
-  \mark "F" d''4-\tweak X-offset #-1.2 -\tweak outside-staff-priority ##f -\tweak staff-padding #0 ^\swingTripText\mf fis''8[ d''8] e''8^([ cis''8) e''8 ais''!8] | % bar 49
+  \mark "F" d''4-\tweak X-offset #2.6 -\tweak outside-staff-priority ##f -\tweak staff-padding #0 ^\swingTripText\mf fis''8[ d''8] e''8^([ cis''8) e''8 ais''!8] | % bar 49
   fis''4 \once \tupletUp \tuplet 3/2 { d''8_([ b'8) fis'8_~] } fis'4 a'!4 | % bar 50
   r4 fis'4 a'4 d''4 | % bar 51
   b'8_([ gis'!8) b'8 a'8_~] a'2 | % bar 52
@@ -107,7 +107,7 @@ altoTwo = {
   \mark "I" d''8\mf^([ d''8 d''8 d''8] cis''8[ cis''8_~] cis''4 | % bar 73
   cis''8[ d''8 cis''8 a'8_~] a'8) r8 r4 | % bar 74
   d''8^([ d''8 d''8 d''8] a'8[ g'8 a'8 a'8_~] | % bar 75
-  a'4) r8 fis'8_~ fis'4 \once \tupletDown \tuplet 3/2 { a'8\p^([ b'8 cis''8] } | % bar 76
+  a'4) r8 fis'8_~ fis'4 \once \tupletDown \tuplet 3/2 { a'8-\tweak X-offset #-1.8 \p^([ b'8 cis''8] } | % bar 76
   \break
   d''8[ d''8 d''8 d''8] cis''8[ cis''8_~] cis''8) r8 | % bar 77
   cis''8^([ d''8 cis''8 a'8)] r8 fis'8_~ fis'16 r16 r8 | % bar 78
