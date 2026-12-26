@@ -1,4 +1,5 @@
 \version "2.24.3"
-\include "alto2_common.ily"
+#(define instr-name "Alto Saxophone 2")
+\include "common.ily"
 \include "alto2_music.ily"
 \score { \new Staff \altoTwo \layout { } }

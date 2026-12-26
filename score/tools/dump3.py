@@ -1,17 +1,28 @@
 import sys,collections
 from ext2 import *
 import pdfplumber
-def run(pageno,pdfpath=ORIG):
+def span(b,x):
+    """連桁bのx位置での縦の範囲(上端,下端)。傾いた連桁は多角形との交点から求める"""
+    if b[4] is None: return b[2],b[3]
+    pts=b[4]; ys=[]
+    for (xa,ya),(xb,yb) in zip(pts,pts[1:]):
+        if xa==xb:
+            if abs(xa-x)<0.01: ys+=[ya,yb]
+        elif min(xa,xb)<=x<=max(xa,xb):
+            ys.append(ya+(yb-ya)*(x-xa)/(xb-xa))
+    return (min(ys),max(ys)) if ys else (b[2],b[3])
+def run(pageno,pdfpath=ORIG,cover=False):
     pg=pdfplumber.open(pdfpath).pages[pageno]; H=pg.height
     tops=systems(pg)
     allstems=[(l['x0'],l['top'],l['bottom']) for l in pg.lines if abs(l['x0']-l['x1'])<0.01 and abs(l['linewidth']-0.465)<0.01 and 8<(l['bottom']-l['top'])<45]
     beams=[]
     for r in pg.rects:
-        if r['width']>3 and r['height']<4: beams.append((r['x0'],r['x1'],r['top'],r['bottom']))
+        if r['width']>3 and r['height']<4: beams.append((r['x0'],r['x1'],r['top'],r['bottom'],None))
     for cv in pg.curves:
-        if cv.get('fill') and len(cv['pts'])==5 and cv['height']>1.5: beams.append((cv['x0'],cv['x1'],cv['top'],cv['bottom']))
+        if cv.get('fill') and len(cv['pts'])==5 and cv['height']>1.5: beams.append((cv['x0'],cv['x1'],cv['top'],cv['bottom'],cv['pts']))
     slurs=[cv for cv in pg.curves if len(cv['pts'])!=5]
     out=[]
+    def nearest(y): return min(tops,key=lambda t:abs(t+2*SS-y))
     for T in tops:
         B=T+4*SS
         yl,yh=T-24,B+22
@@ -19,9 +30,13 @@ def run(pageno,pdfpath=ORIG):
         for c in pg.chars:
             fn=c['fontname'].split('+')[-1]
             y=H-c['matrix'][5]
-            if yl<y<yh and fn in('OpusStd','OpusSpecialStd','OpusTextStd'): ch.append((c['x0'],c['text'],fn,y))
+            if yl<y<yh and fn in('OpusStd','OpusSpecialStd','OpusTextStd') and (not cover or nearest(y)==T): ch.append((c['x0'],c['text'],fn,y))
         ch.sort()
-        bls=sorted(set(round(l['x0'],1) for l in pg.lines if abs(l['x0']-l['x1'])<0.01 and abs(l['top']-T)<1.0 and l['linewidth']>0.7 and abs((l['bottom']-l['top'])-4*SS)<1.0))
+        if cover:
+            lefts=min(l['x0'] for l in pg.lines if abs(l['y0']-l['y1'])<0.01 and l['x1']-l['x0']>300)
+            bls=sorted(set(round(l['x0'],1) for l in pg.lines if abs(l['x0']-l['x1'])<0.01 and l['top']<=T+1.0 and l['bottom']>=B-1.0 and l['linewidth']>0.7 and l['x0']>lefts+3))
+        else:
+            bls=sorted(set(round(l['x0'],1) for l in pg.lines if abs(l['x0']-l['x1'])<0.01 and abs(l['top']-T)<1.0 and l['linewidth']>0.7 and abs((l['bottom']-l['top'])-4*SS)<1.0))
         # drop barline x within 4 of another (double)
         edges=[]
         for x in bls:
@@ -41,8 +56,14 @@ def run(pageno,pdfpath=ORIG):
                 if best:
                     sx,top,bot,up=best
                     tip=top if up else bot
-                    cand=[(min(abs(b[2]-tip),abs(b[3]-tip)),bi) for bi,b in enumerate(beams) if b[0]-0.6<=sx<=b[1]+0.6 and min(abs(b[2]-tip),abs(b[3]-tip))<=16]
-                    nb=len(cand); gid=(pageno,min(cand)[1]) if cand else None
+                    cand=[]
+                    for bi,b in enumerate(beams):
+                        if b[0]-0.6<=sx<=b[1]+0.6:
+                            tt,bb=span(b,sx)
+                            if cover and nearest((tt+bb)/2)!=T: continue
+                            dd=min(abs(tt-tip),abs(bb-tip))
+                            if dd<=16: cand.append((dd,bi,b[1]-b[0]))
+                    nb=len(cand); gid=(pageno,max(cand,key=lambda c:c[2])[1]) if cand else None
                     nf=sum(1 for fx,ft,fy in flags if abs(fx-sx)<1.5 and ft in 'Jj' )
                     nf2=sum(1 for fx,ft,fy in flags if abs(fx-sx)<1.5 and ft in 'rR')
                 else: sx=None;up=None;nb=nf=nf2=0;gid=None
@@ -52,7 +73,10 @@ def run(pageno,pdfpath=ORIG):
             elif t in 'Œ‰≈':
                 nd=sum(1 for dx,dy in dots if 2<dx-x<14 and abs(dy-y)<8)
                 ev.append((x,'R',{'Œ':4,'‰':8,'≈':16}[t],nd))
-            elif t=='Ó': ev.append((x,'R',2))
+            elif t=='Ó':
+                nd=sum(1 for dx,dy in dots if 2<dx-x<14 and abs(dy-y)<8)
+                ev.append((x,'R',2,nd))
+            elif t=='∑': ev.append((x,'R',1,0))
         out.append((T,edges,ev,[ (x,t,round(y,1)) for x,t,f,y in ch if f=='OpusTextStd']))
     return out,pg
 

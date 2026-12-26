@@ -1,4 +1,4 @@
-% 自動生成: tools/gen_alto2.py (原譜PDFのベクトルデータから)
+% 自動生成: tools/gen_part.py PART=alto2 (原譜PDFのベクトルデータから)
 altoTwo = {
   \clef treble
   \key d \major
@@ -49,7 +49,7 @@ altoTwo = {
   a'8) r8 cis''4\< a'4 e'4\! | % bar 32
   \bar "||"
   \break
-  \compressMMRests R1*2 | % bars 33-34
+\mark "D"   \compressMMRests R1*2 | % bars 33-34
   r4 fis'4\p_( a'4 a'4) | % bar 35
   gis'!4._( g'!8^~ g'2) | % bar 36
   r4 fis'8[ ais'!8_~] ais'8[ fis'8] cis''4 | % bar 37

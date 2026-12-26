@@ -30,7 +30,7 @@
   bookTitleMarkup = \markup {
     \column {
       \vspace #2.318
-      \fill-line { \abs-fontsize #14.6 "Alto Saxophone 2" \null }
+      \fill-line { \abs-fontsize #14.6 #instr-name \null }
       \vspace #0.822
       \fill-line {
         \abs-fontsize #18.25 \override #'(font-name . "Noto Serif CJK JP Bold") "オー・シャンゼリゼ"
@@ -46,7 +46,7 @@
   oddHeaderMarkup = \markup \on-the-fly #not-first-page \column { \vspace #1.2 \abs-fontsize #8.6 \fill-line {
     \null
     \concat { "Aux Champs Elysées - " \fromproperty #'page:page-number-string }
-    "Alto Saxophone 2"
+    #instr-name
   } }
   evenHeaderMarkup = \oddHeaderMarkup
   oddFooterMarkup = \markup { \null }
@@ -89,9 +89,21 @@ swingTripText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) \stencil #sw-trip-m
        (ly:stencil-add box let-st)
        (cons hw hh))))
 
+% ---- コード記号(原譜にあるパートだけ) ----
+#(define-markup-command (chordSym layout props root acc qual ext) (string? string? string? string?)
+   (let* ((parts (list (make-simple-markup root)))
+          (parts (cond ((string=? acc "s") (append parts (list (make-raise-markup 0.5 (make-fontsize-markup -3 (make-sharp-markup))) (make-hspace-markup 0.35))))
+                       ((string=? acc "f") (append parts (list (make-raise-markup 0.3 (make-fontsize-markup -3 (make-flat-markup))) (make-hspace-markup 0.35))))
+                       (else parts)))
+          (parts (if (string=? qual "") parts (append parts (list (make-simple-markup qual)))))
+          (parts (if (string=? ext "") parts (append parts (list (make-raise-markup 0.6 (make-fontsize-markup -3 (make-simple-markup ext))))))))
+     (interpret-markup layout props (make-fontsize-markup -1 (make-concat-markup parts)))))
+
 \layout {
   \context {
     \Score
+    \override TupletBracket.edge-height = #'(0.7 . 0.7)
+    \override TupletBracket.thickness = #1.2
     \override BarNumber.font-shape = #'italic
     \override BarNumber.font-size = #-2
     \override BarNumber.break-visibility = #begin-of-line-visible
