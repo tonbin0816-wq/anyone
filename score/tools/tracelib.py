@@ -28,7 +28,7 @@ def potrace_paths(mask01,turd=40,alpha=1.1,opttol=0.4):
     out=tempfile.mktemp(suffix='.svg')
     subprocess.run(['potrace','-s','-t',str(turd),'-a',str(alpha),'-O',str(opttol),'-u','10','-o',out,pbm],check=True)
     svg=open(out).read()
-    d=re.findall(r' d="([^"]+)"',svg)[0]
+    d=' '.join(re.findall(r' d="([^"]+)"',svg))
     tr=re.search(r'translate\(([-\d.]+),([-\d.]+)\) scale\(([-\d.]+),([-\d.]+)\)',svg)
     tx,ty,sx,sy=map(float,tr.groups())
     toks=re.findall(r'[MmLlCcZz]|-?\d+\.?\d*',d)

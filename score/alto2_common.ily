@@ -55,39 +55,39 @@
 
 \header { title = "x" tagline = ##f }
 
-% ---- スウィング解除の記号 ♫=♫ ----
-% 原譜は符頭が小さく(通常の約65%)、2本の8分音符が1つの連桁
-swingPair = \markup {
-  \score {
-    \new Staff \with {
-      \remove "Staff_symbol_engraver" \remove "Clef_engraver"
-      \remove "Time_signature_engraver" \remove "Bar_engraver"
-      \override Stem.direction = #UP
-    } { \cadenzaOn b'8[ b'] }
-    \layout { indent = 0 ragged-right = ##t #(layout-set-staff-size 11)
-      \context { \Score \override SpacingSpanner.shortest-duration-space = #1.6 } }
-  }
-}
-swingText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) {
-  \raise #2.97 \concat { \swingPair \hspace #0.06 \raise #0.9 \fontsize #0 "=" \hspace #-1.16 \swingPair }
-}
+% ---- スウィング指示記号: 見本(添付)から取り出した形をそのまま使う ----
+\include "glyph_data2.ily"
+#(define (sw-st p) (make-path-stencil p 0 1 1 #t))
+#(define sw-lift 3.9)
+#(define sw-pair-st (sw-st p-sw-pair))
+#(define sw-eq-st (sw-st p-sw-eq))
+#(define sw-trip-st (sw-st p-sw-trip))
+#(define sw-shift 4.83)
+#(define (sw-lifted st) (ly:stencil-translate-axis st sw-lift Y))
+#(define sw-trip-mark
+   (sw-lifted (ly:stencil-add sw-pair-st sw-eq-st sw-trip-st)))
+#(define sw-even-mark
+   (sw-lifted (ly:stencil-add sw-pair-st sw-eq-st
+                (ly:stencil-translate-axis sw-pair-st sw-shift X))))
+swingText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) \stencil #sw-even-mark
+swingTripText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) \stencil #sw-trip-mark
 
-
-% ♫=♩³♪ (スウィング指定)
-swingTrip = \markup {
-  \score {
-    \new Staff \with {
-      \remove "Staff_symbol_engraver" \remove "Clef_engraver"
-      \remove "Time_signature_engraver" \remove "Bar_engraver"
-      \override Stem.direction = #UP
-    } { \cadenzaOn \tuplet 3/2 { b'4 b'8 } }
-    \layout { indent = 0 ragged-right = ##t #(layout-set-staff-size 11)
-      \context { \Score \override SpacingSpanner.shortest-duration-space = #1.6 } }
-  }
-}
-swingTripText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) {
-  \raise #2.97 \concat { \swingPair \hspace #0.06 \raise #0.9 \fontsize #0 "=" \hspace #-0.9 \swingTrip }
-}
+% ---- 練習番号: 見本の枠と文字の形をそのまま使う ----
+\include "glyph_data3.ily"
+#(define (reh-stencil grob)
+   (let* ((txt (ly:grob-property grob 'text))
+          (L (if (string? txt) txt (format #f "~a" txt)))
+          (e (assoc L reh-letters))
+          (hw (/ reh-box-w 2)) (hh (/ reh-box-h 2)) (t reh-box-t)
+          (box (make-path-stencil
+                 (list 'moveto (- hw) (- hh) 'lineto hw (- hh) 'lineto hw hh 'lineto (- hw) hh 'closepath
+                       'moveto (+ (- hw) t) (+ (- hh) t) 'lineto (+ (- hw) t) (- hh t)
+                       'lineto (- hw t) (- hh t) 'lineto (- hw t) (+ (- hh) t) 'closepath)
+                 0 1 1 #t))
+          (let-st (if e (make-path-stencil (cdr e) 0 1 1 #t) empty-stencil)))
+     (ly:stencil-translate
+       (ly:stencil-add box let-st)
+       (cons hw hh))))
 
 \layout {
   \context {
@@ -99,8 +99,7 @@ swingTripText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) {
     \override RehearsalMark.font-size = #2
     \override RehearsalMark.padding = #1.4
     \override RehearsalMark.font-series = #'bold
-    \override RehearsalMark.stencil =
-      #(make-stencil-boxer 0.2 0.45 ly:text-interface::print)
+    \override RehearsalMark.stencil = #reh-stencil
     \override TupletNumber.font-series = #'bold
     \override TupletNumber.font-shape = #'italic
     \override TupletNumber.font-size = #-0.7
