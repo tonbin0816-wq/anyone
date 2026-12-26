@@ -105,6 +105,14 @@ swingTripText = \markup \with-dimensions #'(0 . 0) #'(0 . 0) {
     \override TupletNumber.font-shape = #'italic
     \override TupletNumber.font-size = #-0.7
     \override TupletBracket.bracket-visibility = ##f
+    \override MultiMeasureRest.expand-limit = #1
+    \override MultiMeasureRest.thickness = #4
+    \override MultiMeasureRest.hair-thickness = #1.6
+    \override MultiMeasureRest.bound-padding = #1.2
+    \override MultiMeasureRestNumber.font-series = #'bold
+    \override MultiMeasureRestNumber.font-shape = #'italic
+    \override MultiMeasureRestNumber.font-size = #2
+    \override MultiMeasureRestNumber.padding = #0.6
     \autoBeamOff
   }
   \context {
