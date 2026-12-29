@@ -8,7 +8,7 @@
        empty-stencil
        (interpret-markup layout props arg)))
 
-#(define-public credit-lines (if (defined? 'credit-lines) credit-lines '()))
+#(if (not (defined? 'creditMarkup)) (ly:parser-define! 'creditMarkup (markup #:null)))
 #(define-public credit-y (if (defined? 'credit-y) credit-y 0))
 \paper {
   #(set-paper-size "a4")
@@ -44,8 +44,7 @@
     }
     \with-dimensions #'(0 . 0) #'(0 . 0) \column {
       \vspace #credit-y
-      \fill-line { \null \override #'(font-name . "Noto Sans CJK JP Medium") \abs-fontsize #9.3
-        \right-column #credit-lines }
+      \fill-line { \null \override #'(font-name . "Noto Sans CJK JP Medium") \abs-fontsize #9.3 \creditMarkup }
     }
     }
   }
