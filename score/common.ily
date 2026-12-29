@@ -8,6 +8,8 @@
        empty-stencil
        (interpret-markup layout props arg)))
 
+#(define-public credit-lines (if (defined? 'credit-lines) credit-lines '()))
+#(define-public credit-y (if (defined? 'credit-y) credit-y 0))
 \paper {
   #(set-paper-size "a4")
   left-margin = 37.4\pt
@@ -28,6 +30,7 @@
       #:factor (/ 17.04 20)))
 
   bookTitleMarkup = \markup {
+    \overlay {
     \column {
       \vspace #2.318
       \fill-line { \abs-fontsize #14.6 #instr-name \null }
@@ -38,6 +41,12 @@
       \vspace #0.16
       \fill-line { \abs-fontsize #12.1 "Aux Champs Elysées" }
       \vspace #1.795
+    }
+    \with-dimensions #'(0 . 0) #'(0 . 0) \column {
+      \vspace #credit-y
+      \fill-line { \null \override #'(font-name . "Noto Sans CJK JP Medium") \abs-fontsize #9.3
+        \right-column #credit-lines }
+    }
     }
   }
   scoreTitleMarkup = ##f
