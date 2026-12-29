@@ -8,6 +8,15 @@
        empty-stencil
        (interpret-markup layout props arg)))
 
+#(define-markup-command (semibold layout props arg) (markup?)
+  (let* ((st (interpret-markup layout props arg))
+         (d 0.015))
+    (ly:stencil-add
+      st
+      (ly:stencil-translate st (cons d 0))
+      (ly:stencil-translate st (cons (- d) 0))
+      (ly:stencil-translate st (cons 0 d))
+      (ly:stencil-translate st (cons 0 (- d))))))
 #(if (not (defined? 'creditMarkup)) (ly:parser-define! 'creditMarkup (markup #:null)))
 #(define-public credit-y (if (defined? 'credit-y) credit-y 0))
 \paper {
@@ -44,7 +53,7 @@
     }
     \with-dimensions #'(0 . 0) #'(0 . 0) \column {
       \vspace #credit-y
-      \fill-line { \null \override #'(font-name . "Noto Sans CJK JP Medium") \abs-fontsize #9.3 \creditMarkup }
+      \fill-line { \null \override #'(font-name . "Noto Sans CJK JP") \abs-fontsize #8.25 \semibold \creditMarkup }
     }
     }
   }
