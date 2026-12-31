@@ -5,6 +5,7 @@ from cfg import C,PART
 from dump3 import dur,val
 import os
 SCORE=bool(os.environ.get('SCORE'))
+CO=bool(os.environ.get('CHORDS_ONLY'))   # スコア上段にコードだけ載せる不可視ボイス
 SCORE_STARTS=[1,5,9,13,17,21,25,29,32,36,39,43,46,49,52,56,60,64,68,71,75,78,81,84]   # 原譜スコアの各段の先頭小節
 LET='cdefgab'
 KEYSHARP=C['keysharp']
@@ -316,16 +317,16 @@ def emit(syslist,elems,bars,sl,dyn,hairs,accents):
         if si==PB: out.append('  \\pageBreak')
     return '\n'.join(out)
 def emit_score(bars,elems,starts,ends,ties,dyn,hs,he,accents):
-    top=(PART=='alto1')
+    top=(PART=='soprano') and not CO
     out=[]
     for bd in bars:
         n=bd['num']
         mk=('\\mark "%s" '%REH[n]) if (top and n in REH) else ''
         if 'mrest' in bd:
             for k in range(bd['mrest']):
-                out.append('  '+(mk if k==0 else '')+'R1 | %% bar %d'%(n+k))
+                out.append('  '+(mk if k==0 else '')+('s1' if CO else 'R1')+' | %% bar %d'%(n+k))
                 m=n+k
-                if m in DOUBLE_AFTER: out.append('  \\bar "||"')
+                if m in DOUBLE_AFTER and not CO: out.append('  \\bar "||"')
         else:
             tup={i:(a,size,br) for i,a,_,size,br in bd['tuplets']}
             els=bd['els']; i=0; toks=[]
@@ -334,14 +335,15 @@ def emit_score(bars,elems,starts,ends,ties,dyn,hs,he,accents):
                 e=els[i]
                 if i in tup:
                     above,size,br=tup[i]
-                    toks.append('\\once \\tuplet%s%s \\tuplet 3/2 {'%('Up' if above else 'Down',' \\once \\override TupletBracket.bracket-visibility = ##t' if br else ''))
+                    toks.append('\\scaleDurations 2/3 {' if CO else '\\once \\tuplet%s%s \\tuplet 3/2 {'%('Up' if above else 'Down',' \\once \\override TupletBracket.bracket-visibility = ##t' if br else ''))
                     grp=els[i:i+size]; i+=size
                     toks.extend(tok(g,starts,ends,ties,dyn,hs,he,accents,(j==0 and not above)) for j,g in enumerate(grp))
                     toks.append('}')
                     continue
                 toks.append(tok(e,starts,ends,ties,dyn,hs,he,accents,False)); i+=1
             out.append('  '+' '.join(toks)+' | %% bar %d'%n)
-            if n==86: out.append('  \\bar "|."')
+            if CO: pass
+            elif n==86: out.append('  \\bar "|."')
             elif n in DOUBLE_AFTER: out.append('  \\bar "||"')
         last=n+bd.get('mrest',1)-1
         if top:
@@ -353,13 +355,18 @@ def emit_score(bars,elems,starts,ends,ties,dyn,hs,he,accents):
 SWX={1:'swingTripText',44:'swingText',49:'swingTripText'}
 def tok(e,starts,ends,ties,dyn,hs,he,accents,intup):
     d='%d'%e['d']+'.'*e['n']
+    if CO:
+        s='s'+d
+        for (rt,ac,ql,ex,off) in CHORDS.get(e['idx'],[]):
+            s+='-\\tweak self-alignment-X #LEFT -\\tweak X-offset #%.2f -\\tweak outside-staff-priority ##f -\\tweak staff-padding #3.2 ^\\markup \\chordSym "%s" "%s" "%s" "%s"'%(off,rt,ac,ql,ex)
+        return s
     if e['kind']=='R': base=('R' if e['d']==1 else 'r')+d
     else:
         base=lily_name(e['step'],e['alt'])+('!' if e['shown'] else '')+d
     s=base
     i=e['idx']
     if i in STEMFIX: s='\\once \\stem%s '%STEMFIX[i]+s
-    if e.get('first') and e['bar'] in SWX and (not SCORE or PART=='alto1'):
+    if e.get('first') and e['bar'] in SWX and (not SCORE or PART=='soprano'):
         s+="-\\tweak X-offset #%s -\\tweak outside-staff-priority ##f -\\tweak staff-padding #0 ^\\%s"%({1:'-4.33',44:'-4.33',49:'2.6'}[e['bar']],SWX[e['bar']])
     for (rt,ac,ql,ex,off) in CHORDS.get(i,[]):
         s+='-\\tweak self-alignment-X #LEFT -\\tweak X-offset #%.2f -\\tweak outside-staff-priority ##f -\\tweak staff-padding #3.2 ^\\markup \\chordSym "%s" "%s" "%s" "%s"'%(off,rt,ac,ql,ex)
@@ -383,6 +390,6 @@ if __name__=='__main__':
     print('accents',{elems[k]['bar']:v for k,v in accents.items()})
     print('hairs',[(elems[a]['bar'],elems[b]['bar'],'<' if cr else '>') for a,b,_,_,cr in hairs])
     body=emit(syslist,elems,bars,sl,dyn,hairs,accents).replace('%% bars','% bars')
-    hdr=C['var']+('S' if SCORE else '')+' = {\n  \\clef treble\n  \\key '+C['key']+'\n  \\time 4/4\n'
-    if (not SCORE) or PART=='alto1': hdr+="  \\once \\override Score.MetronomeMark.extra-offset = #'(0 . 6.0)\n  \\tempo 4 = 124\n"
-    open('/home/user/anyone/score/%s%s_music.ily'%(C['out'],'_score' if SCORE else ''),'w').write('%% 自動生成: tools/gen_part.py PART=%s (原譜PDFのベクトルデータから)\n'%PART+hdr+body+'\n}\n')
+    hdr=C['var']+('C' if CO else 'S' if SCORE else '')+' = {\n'+('' if CO else '  \\clef treble\n  \\key '+C['key']+'\n  \\time 4/4\n')
+    if ((not SCORE) or PART=='soprano') and not CO: hdr+="  \\once \\override Score.MetronomeMark.extra-offset = #'(0 . 6.0)\n  \\tempo 4 = 124\n"
+    open('/home/user/anyone/score/%s%s_music.ily'%(C['out'],'_chords' if CO else '_score' if SCORE else ''),'w').write('%% 自動生成: tools/gen_part.py PART=%s (原譜PDFのベクトルデータから)\n'%PART+hdr+body+'\n}\n')
