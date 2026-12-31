@@ -17,8 +17,12 @@
       (ly:stencil-translate st (cons (- d) 0))
       (ly:stencil-translate st (cons 0 d))
       (ly:stencil-translate st (cons 0 (- d))))))
-#(if (not (defined? 'creditMarkup)) (ly:parser-define! 'creditMarkup (markup #:null)))
-#(define-public credit-y (if (defined? 'credit-y) credit-y 0))
+creditMarkup = \markup { \line {
+  \right-column { "Michael Wilshaw" "Michael A.Deighan" "小倉大志" }
+  \hspace #1.6
+  \left-column { \translate #'(0 . -1.55) "作曲" \null "編曲" }
+} }
+#(define credit-y 5.3)
 \paper {
   #(set-paper-size "a4")
   left-margin = 37.4\pt
@@ -53,7 +57,7 @@
     }
     \with-dimensions #'(0 . 0) #'(0 . 0) \column {
       \vspace #credit-y
-      \fill-line { \null \override #'(font-name . "Noto Sans CJK JP") \abs-fontsize #8.25 \semibold \creditMarkup }
+      \fill-line { \null \override #'(font-name . "Noto Serif CJK JP Bold") \abs-fontsize #9.0 \creditMarkup }
     }
     }
   }
