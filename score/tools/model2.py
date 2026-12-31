@@ -12,7 +12,7 @@ def build():
     syslist=[]
     barno=1
     for pi,p in enumerate(C['pages']):
-        o,pg=run(p)
+        o,pg=run(p,C['pdf']) if C.get('pdf') else run(p)
         H=pg.height
         cur=uniq(pg.curves,0.3100312536)
         txtchars=[(c['x0'],c['text'],c['fontname'].split('+')[-1],H-c['matrix'][5]) for c in pg.chars]

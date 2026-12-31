@@ -71,7 +71,7 @@ def main():
         s=syslist[bd['sys']]
         xs=[e['x'] for e in bd['els']]
         lo=min(xs)-8; hi=max(xs)+8
-        threes=[t for t in s['txt'] if t[1]=='3' and lo<=t[0]<=hi]
+        threes=[t for t in s['txt'] if t[1]=='3' and lo<=t[0]<=hi and s['T']-13<=t[2]<=s['T']+4*4.96+32]
         bd['tuplets']=[]; used=[]
         loss=0
         for t in threes:

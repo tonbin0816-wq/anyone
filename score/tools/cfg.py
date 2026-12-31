@@ -5,5 +5,6 @@ CFG={
  'alto2':dict(pages=(10,11),key='d \\major',keysharp={'f','c'},label='Alto Saxophone 2',var='altoTwo',out='alto2',chords=False),
  'tenor':dict(pages=(12,13),key='g \\major',keysharp={'f'},label='Tenor Saxophone',var='tenorSax',out='tenor',chords=False),
  'bari':dict(pages=(14,15),key='d \\major',keysharp={'f','c'},label='Baritone Saxophone',var='bariSax',out='bari',chords=False),
+ 'soprano':dict(pages=(0,1),pdf='/home/user/anyone/score/soprano_orig.pdf',key='g \\major',keysharp={'f'},label='Soprano Saxophone',var='sopranoSax',out='soprano',chords=False),
 }
 C=CFG[PART]
