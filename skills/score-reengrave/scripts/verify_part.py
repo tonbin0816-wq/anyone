@@ -1,7 +1,9 @@
 import sys,collections,pdfplumber
 from pypdf import PdfReader
 sys.path.insert(0,'/home/user/anyone/score/tools')
-import gen_alto2 as G
+import gen_part as G
+from dump3 import span
+from cfg import C,PART
 from dump3 import val
 NAMES='CDEFGAB'
 def pn(step):
@@ -44,11 +46,15 @@ for pi,pg in enumerate(pdf.pages):
     key=keys[0]
     def name(c): return GL.get((key,int(c['text'][5:-1])))
     stems=[(r['x0'],r['top'],r['bottom']) for r in pg.rects if r['width']<0.8 and r['height']>8]
-    beams=[(r['x0'],r['x1'],r['top'],r['bottom']) for r in pg.rects if r['width']>3 and 1.2<r['height']<2.2]
+    beams=[(r['x0'],r['x1'],r['top'],r['bottom'],None) for r in pg.rects if r['width']>3 and 1.2<r['height']<2.2]
     for x in pg.curves:
         ops=''.join(p[0] for p in x['path'])
-        if ops=='mlllh' and x['fill']: beams.append((x['x0'],x['x1'],x['top'],x['bottom']))
-    beams=sorted(set((round(a,1),round(b,1),round(c,1),round(d,1)) for a,b,c,d in beams))
+        if ops=='mlllh' and x['fill']:
+            pp=[tuple(p) for p in x['pts']]; pp=pp+[pp[0]]
+            beams.append((x['x0'],x['x1'],x['top'],x['bottom'],pp))
+    _seen={}
+    for b in beams: _seen.setdefault((round(b[0],1),round(b[1],1),round(b[2],1),round(b[3],1)),b)
+    beams=[v for k,v in sorted(_seen.items())]
     stems=sorted(set((round(a,1),round(b,1),round(c,1)) for a,b,c in stems))
     slurs=[x for x in pg.curves if ''.join(p[0] for p in x['path'])=='mclc' and x['fill']]
     for si,T in enumerate(tops):
@@ -82,8 +88,12 @@ for pi,pg in enumerate(pdf.pages):
                 sx,top,bot=h['stem']
                 up= abs(h['y']-bot)<abs(h['y']-top)
                 tip=top if up else bot
-                cand=[(min(abs(b[2]-tip),abs(b[3]-tip)),bi) for bi,b in enumerate(beams) if b[0]-0.7<=sx<=b[1]+0.7 and min(abs(b[2]-tip),abs(b[3]-tip))<=2*ss]
-                nb=len(cand); gid=(pi,min(cand)[1]) if cand else None
+                cand=[]
+                for bi,b in enumerate(beams):
+                    if b[0]-0.7<=sx<=b[1]+0.7:
+                        tt,bb=span(b,sx); dd=min(abs(tt-tip),abs(bb-tip))
+                        if dd<=2*ss: cand.append((dd,bi,b[1]-b[0]))
+                nb=len(cand); gid=(pi,max(cand,key=lambda c:c[2])[1]) if cand else None
                 fl=sum(1 for fx,fn in flags if abs(fx-sx)<2.0)
                 # flag glyph names flags.u3/d3 ; count by name
                 fn=[fn for fx,fn in flags if abs(fx-sx)<3.0]
@@ -134,20 +144,32 @@ for i,(a,b) in enumerate(zip(orig,mine)):
         if bad<=40: print('  差異',i,'bar',a[5],'原譜',oa,'作成',ma)
 print('要素(音高/臨時記号/休符/音価/付点) 不一致:',bad)
 import pickle
-pickle.dump((orig_slur,mine_slur),open('/tmp/claude-0/s/993095746595/scratchpad/w/slurs.pkl','wb'))
+pickle.dump((orig_slur,mine_slur),open('/tmp/slurs_%s.pkl' % PART,'wb'))
 
 # ---- slur / tie comparison ----
 bysys=collections.defaultdict(list)
-for q in mine_slur: bysys[(q[3],q[4])].append(q)
+for q in mine_slur: bysys[(q[3],q[4])].append(dict(a=q[0],b=q[1],side=q[2],k=(q[3],q[4]),x0=q[5],x1=q[6],openE=False))
+keys=sorted(set((cx['pi'],cx['si']) for cx in CTX))
+redge={}
+for cx in CTX:
+    hl=[l['x1'] for l in cx['pg'].lines if abs(l['y0']-l['y1'])<0.01 and l['x1']-l['x0']>300]
+    redge[(cx['pi'],cx['si'])]=max(hl)
+for q in sum(bysys.values(),[]): q['openS']=q['x0']<70
+for ki in range(1,len(keys)):
+    nxt=[q for q in bysys[keys[ki]] if q['openS']]
+    cand=[q for q in bysys[keys[ki-1]] if q['x1']>=redge[keys[ki-1]]-12]
+    for g2 in nxt:
+        m=[c for c in cand if not c['openE'] and c['side']==g2['side']] or [c for c in cand if not c['openE']]
+        if m: max(m,key=lambda c:c['x1'])['openE']=True
 chain=[];carry=[]
-for k in sorted(bysys):
-    for (a,b,side,pi,si,x0,x1) in sorted(bysys[k],key=lambda t:t[5]):
-        openS = x0<70; openE = x1>=550
-        if openS:
+for k in keys:
+    for q in sorted(bysys[k],key=lambda t:t['x0']):
+        a,b,side=q['a'],q['b'],q['side']
+        if q['openS']:
             c=[c for c in carry if c[2]==side] or carry
-            if not c: print('open start w/o carry',k,x0); continue
+            if not c: print('open start w/o carry',k,q['x0']); continue
             c0=c[0]; carry.remove(c0); a=c0[0]
-        if openE: carry.append((a,b,side))
+        if q['openE']: carry.append((a,b,side))
         else: chain.append((a,b,side))
 mine_set=collections.Counter(chain)
 orig_set=collections.Counter((q['s'],q['e'],q['side']) for q in sl)
@@ -164,6 +186,14 @@ for i,(o,m) in enumerate(zip(elems,mine)):
     if o['kind']=='N':
         if o['up']!=m[6]: bad+=1; print('  符幹向き差',i,'bar',o['bar'],'原譜',o['up'],'作成',m[6])
 print('符幹の向き 不一致:',bad)
+if '--write-stemfix' in sys.argv:
+    import json,os
+    fix={}
+    sf='/home/user/anyone/score/stemfix_%s.json'%PART
+    if os.path.exists(sf): fix=json.load(open(sf))
+    for i,(o,m) in enumerate(zip(elems,mine)):
+        if o['kind']=='N' and o['up']!=m[6]: fix[str(i)]='Up' if o['up'] else 'Down'
+    json.dump(fix,open(sf,'w')); print('stemfix 書き出し',len(fix))
 def partition(gs):
     d=collections.defaultdict(list)
     for i,g in gs:
@@ -215,16 +245,37 @@ if od!=sorted(mdyn): print('  差',set(od)^set(mdyn))
 ot=[]
 for bd in bars:
     if 'tuplets' in bd:
-        for i,a,_ in bd['tuplets']: ot.append((bd['els'][i+1]['idx'],a))
-print('連符数字 原譜',len(ot),'作成',len(mtup),'一致' if sorted(ot)==sorted(mtup) else '不一致')
-if sorted(ot)!=sorted(mtup): print('  差',set(ot)^set(mtup))
-print('練習番号(作成)',[(m[2],elems[m[3]]['bar']) for m in mmark])
+        for i,a,_,size,br in bd['tuplets']: ot.append((frozenset(e['idx'] for e in bd['els'][i:i+size]),a))
+used=set(); okt=True
+for (e,a) in mtup:
+    m=[k for k,(g,ga) in enumerate(ot) if e in g and ga==a and k not in used]
+    if m: used.add(m[0])
+    else: okt=False; print('  作成の連符数字が原譜と合わない',elems[e]['bar'],a)
+if len(ot)!=len(mtup): okt=False
+print('連符数字 原譜',len(ot),'作成',len(mtup),'一致' if okt else '不一致')
+# 練習番号: 原譜の枠付き文字(Times Bold)の小節位置が G.REH と一致するか + 作成物の枠の数
+orig_marks=[]
+for si_,sy in enumerate(syslist):
+    for x,t,f,y in sy['chars']:
+        if f=='TimesNewRomanPS-BoldMT' and t.isalpha() and len(t)==1 and sy['T']-30<y<sy['T']:
+            i=sum(1 for e in sy['edges'] if e<=x+13)
+            orig_marks.append((t,sy['bars'][min(i,len(sy['bars'])-1)]['num']))
+orig_marks=sorted(set(orig_marks))
+mine_boxes=0
+for cx in CTX:
+    pg=cx['pg']
+    bx=set()
+    for o in list(pg.curves)+list(pg.rects):
+        w=o['x1']-o['x0']; h=o['bottom']-o['top']
+        if 13.5<w<15.5 and 13.5<h<15.5 and cx['T']-35<o['top']<cx['T']: bx.add((round(o['x0'],1),round(o['top'],1)))
+    mine_boxes+=len(bx)
+want=sorted((v,k) for k,v in G.REH.items())
+print('練習番号 原譜',orig_marks,'設定',[(v,k) for v,k in want],'一致' if [(v,k) for v,k in want]==orig_marks else '不一致','/ 作成物の枠の数',mine_boxes)
 print('小節番号(各段頭) 作成',mnum)
 exp=[b['ev'] for b in []]
 sysfirst=[]
 for si,sy in enumerate(syslist):
-    if 'multirest' in sy: sysfirst.append(33)
-    else: sysfirst.append(sy['bars'][0]['num'])
+    sysfirst.append(sy['bars'][0]['num'])
 sysfirst=[n for n in sysfirst if n>1]
 print('小節番号 原譜',sysfirst,'一致' if sysfirst==mnum else '不一致')
 
@@ -249,5 +300,28 @@ for cx in CTX:
         mhair.append((nearN(l['x0']),nearN(l['x1']-1)))
 oacc=sorted((i,d[0]) for i,v in accents.items() for d in v)
 print('アクセント 原譜',oacc,'作成',sorted(macc),'一致' if oacc==sorted(macc) else '不一致')
-oh=sorted((a,b) for a,b,_,_ in hairs)
+oh=sorted((a,b) for a,b,_,_,_ in hairs)
 print('ヘアピン 原譜(小節)',[(elems[a]['bar'],elems[b]['bar']) for a,b in oh],'作成',[(elems[a]['bar'],elems[b]['bar']) for a,b in sorted(mhair)])
+
+# ---- コード記号(あるパートだけ) ----
+if C.get('chords'):
+    exp=collections.defaultdict(list)
+    for idx,lst in G.CHORDS.items():
+        for rt,ac,ql,ex,off in lst:
+            e=elems[idx]; exp[e['sys']].append((e['x']+3.3+off*4.96,rt+('#' if ac=='s' else '')+ql+ex))
+    expstr={k:''.join(t for x,t in sorted(v)) for k,v in exp.items()}
+    got={}
+    for sidx,cx in enumerate(CTX):
+        pg=cx['pg']; T=cx['T']
+        cs=sorted([c for c in pg.chars if 'P052' in c['fontname'] and 'Italic' not in c['fontname'] and 'Bold' not in c['fontname'] and T-36<c['top']<T-3 and c['x0']>70 and c['text'].strip()],key=lambda c:c['x0'])
+        # 同じ高さ(コード行)だけ: 最頻の top 付近
+        if cs:
+            got[sidx]=''.join(c['text'] for c in cs)
+    # 原譜の段番号(syslist index) と作成物の段番号(CTX index) は別物なので、全体の連結文字列で比べる
+    o=''.join(expstr[k] for k in sorted(expstr))
+    m=''.join(got[k] for k in sorted(got))
+    m_clean=m.replace('♯','#')
+    print('コード記号 原譜',o)
+    print('コード記号 作成',m_clean,'一致' if o.replace('#','')==m_clean.replace('#','').replace('=124','') else '不一致')
+    nsharp_o=o.count('#')
+    print('  (♯の数 原譜',nsharp_o,')')

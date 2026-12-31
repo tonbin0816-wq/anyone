@@ -10,7 +10,7 @@
 #(define st-natural (path-stencil p-natural))
 #(define st-clef   (path-stencil p-clef))
 
-#(define st-half (path-stencil (append p-head p-half-hole)))
+#(define st-half (path-stencil (append p-half-outer p-half-hole)))
 #(define (cg-notehead grob)
    (let ((log (ly:grob-property grob 'duration-log)))
      (cond ((>= log 2) st-head)
